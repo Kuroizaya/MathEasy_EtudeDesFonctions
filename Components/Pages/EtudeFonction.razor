@@ -1,0 +1,36 @@
+@page "/Calculatrices/EtudeFonction"
+
+<PageTitle>Étude d'une fonction - MathEasy</PageTitle>
+
+<h1 class="text-center mb-4">Étude d'une fonction mathématique</h1>
+
+<div class="card shadow p-4">
+    <label for="fonction" class="form-label fw-bold">Choisir une fonction f(x) :</label>
+    @* Plus de formulaire POST : le choix met la page à jour immédiatement. *@
+    <select id="fonction" class="form-select" @bind="choix">
+        @foreach (var f in EtudeFonctionService.Fonctions)
+        {
+            <option value="@f.Code">@f.Nom</option>
+        }
+    </select>
+</div>
+
+<div class="card shadow p-4 mt-4">
+    <h3 class="text-center text-primary">Résultats de l'étude</h3>
+    <div class="alert alert-info mt-3 mb-0">
+        <h5>@Fonction.Nom</h5>
+        <p class="mb-1"><strong>@Fonction.Domaine</strong></p>
+        <p class="mb-0"><strong>@Fonction.Parite</strong></p>
+    </div>
+</div>
+
+<div class="card shadow p-3 mt-4">
+    <h3 class="text-center">Courbe représentative y = f(x)</h3>
+    <div class="mt-3">@((MarkupString)EtudeFonctionService.Dessiner(Fonction))</div>
+</div>
+
+@code {
+    private string choix = "x2";
+
+    private FonctionEtudiee Fonction => EtudeFonctionService.Fonctions.First(f => f.Code == choix);
+}

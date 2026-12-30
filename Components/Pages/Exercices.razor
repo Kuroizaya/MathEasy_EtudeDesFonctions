@@ -1,0 +1,149 @@
+@page "/Exercices"
+@inject ExerciceService Service
+@inject ILogger<Exercices> Logger
+
+<PageTitle>Exercices - MathEasy</PageTitle>
+
+<h1 class="text-center mb-4">Exercices et suivi des progrès</h1>
+
+@if (erreur is not null)
+{
+    <div class="alert alert-danger">@erreur</div>
+}
+else if (chapitres is null)
+{
+    <p class="text-center text-muted">Chargement…</p>
+}
+else
+{
+    <div class="card shadow p-4">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="etudiant" class="form-label fw-bold">Étudiant</label>
+                <select id="etudiant" class="form-select" @bind="etudiantId" @bind:after="ChangerEtudiantAsync">
+                    @foreach (var e in etudiants)
+                    {
+                        <option value="@e.EtudiantId">@e.Prenom @e.Nom (@e.Niveau)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="chapitre" class="form-label fw-bold">Chapitre</label>
+                <select id="chapitre" class="form-select" @bind="chapitreId" @bind:after="Reinitialiser">
+                    @foreach (var c in chapitres)
+                    {
+                        <option value="@c.ChapitreId">@c.Domaine — @c.Titre</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        @foreach (var ex in Chapitre?.Exercices ?? [])
+        {
+            var correction = resultat?.Reponses.FirstOrDefault(r => r.ExerciceId == ex.ExerciceId);
+            <div class="mt-3" @key="ex.ExerciceId">
+                <label for="ex-@ex.ExerciceId" class="form-label">@ex.Enonce</label>
+                <input id="ex-@ex.ExerciceId" class="form-control" maxlength="200"
+                       value="@reponses.GetValueOrDefault(ex.ExerciceId, "")"
+                       @onchange="e => reponses[ex.ExerciceId] = e.Value?.ToString() ?? string.Empty" />
+                @if (correction is not null)
+                {
+                    <small class="@(correction.EstCorrecte ? "text-success" : "text-danger")">
+                        @(correction.EstCorrecte ? "Correct" : $"Réponse attendue : {ex.ReponseCorrecte}")
+                    </small>
+                }
+            </div>
+        }
+
+        <button class="btn btn-primary w-100 mt-4" @onclick="SoumettreAsync" disabled="@envoi">Valider mes réponses</button>
+
+        @if (resultat is not null)
+        {
+            <div class="alert alert-info mt-3 mb-0" role="status">Score : <strong>@resultat.Score.ToString("0.##") %</strong></div>
+        }
+    </div>
+
+    <div class="card shadow p-4 mt-4">
+        <h2 class="h4 text-primary text-center">Dernières tentatives</h2>
+        @if (historique.Count == 0)
+        {
+            <p class="text-center text-muted mb-0">Aucune tentative pour le moment.</p>
+        }
+        else
+        {
+            <table class="table table-striped mb-0">
+                <thead><tr><th>Date</th><th>Chapitre</th><th>Score</th></tr></thead>
+                <tbody>
+                    @foreach (var t in historique)
+                    {
+                        <tr>
+                            <td>@t.DateTentative.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@t.Chapitre?.Titre</td>
+                            <td>@t.Score.ToString("0.##") %</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+
+@code {
+    private List<Etudiant> etudiants = [];
+    private List<Chapitre>? chapitres;
+    private List<Tentative> historique = [];
+    private Dictionary<int, string> reponses = [];
+    private Tentative? resultat;
+    private int etudiantId, chapitreId;
+    private bool envoi;
+    private string? erreur;
+
+    private Chapitre? Chapitre => chapitres?.FirstOrDefault(c => c.ChapitreId == chapitreId);
+
+    protected override Task OnInitializedAsync() => AvecBaseAsync(async () =>
+    {
+        etudiants = await Service.EtudiantsAsync();
+        var liste = await Service.ChapitresAsync();
+        etudiantId = etudiants.FirstOrDefault()?.EtudiantId ?? 0;
+        chapitreId = liste.FirstOrDefault()?.ChapitreId ?? 0;
+        historique = await Service.HistoriqueAsync(etudiantId);
+        chapitres = liste;
+    });
+
+    private void Reinitialiser()
+    {
+        reponses = [];
+        resultat = null;
+    }
+
+    private Task ChangerEtudiantAsync()
+    {
+        Reinitialiser();
+        return AvecBaseAsync(async () => historique = await Service.HistoriqueAsync(etudiantId));
+    }
+
+    private async Task SoumettreAsync()
+    {
+        if (envoi) return;
+        envoi = true;
+        await AvecBaseAsync(async () =>
+        {
+            resultat = await Service.SoumettreAsync(etudiantId, chapitreId, reponses);
+            historique = await Service.HistoriqueAsync(etudiantId);
+        });
+        envoi = false;
+    }
+
+    private async Task AvecBaseAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Accès à MathEasyDB impossible");
+            erreur = "Base MathEasyDB inaccessible. Exécutez Database/MathEasyDB.sql et vérifiez appsettings.json.";
+        }
+    }
+}

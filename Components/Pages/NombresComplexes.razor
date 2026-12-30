@@ -1,0 +1,56 @@
+@page "/Algebre/NombresComplexes"
+
+<PageTitle>Nombres complexes - MathEasy</PageTitle>
+
+<h1 class="text-center mb-3">Opérations sur les nombres complexes</h1>
+<p class="text-center text-muted">Saisir les nombres réels a et b pour calculer z = a + ib.</p>
+
+<section class="card shadow p-4">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label for="a" class="form-label fw-bold">Valeur de a</label>
+            <input id="a" type="number" step="any" class="form-control" @bind="a" />
+        </div>
+        <div class="col-md-6">
+            <label for="b" class="form-label fw-bold">Valeur de b</label>
+            <input id="b" type="number" step="any" class="form-control" @bind="b" />
+        </div>
+    </div>
+    <button class="btn btn-primary w-100 mt-3" @onclick="Calculer">Calculer les opérations</button>
+</section>
+
+@if (z is not null)
+{
+    <section class="card shadow p-4 mt-4">
+        <h2 class="h4 text-center text-primary">Résultats</h2>
+        <div class="alert alert-info mt-3 mb-0">
+            <p class="mb-2"><strong>Forme algébrique :</strong> @z.FormeAlgebrique</p>
+            <p class="mb-2"><strong>Partie réelle :</strong> Re(z) = @z.PartieReelle</p>
+            <p class="mb-2"><strong>Partie imaginaire :</strong> Im(z) = @z.PartieImaginaire</p>
+            <p class="mb-2"><strong>Conjugué :</strong> @z.Conjugue</p>
+            <p class="mb-2"><strong>Module :</strong> |z| = @z.Module</p>
+            <p class="mb-2"><strong>Produit :</strong> z × z̄ = @z.Produit</p>
+            <p class="mb-2"><strong>Argument principal :</strong> @z.Argument</p>
+            <p class="mb-0"><strong>Forme trigonométrique :</strong> @z.FormeTrigonometrique</p>
+        </div>
+    </section>
+
+    <section class="card shadow p-4 mt-4">
+        <h2 class="h4 text-center text-primary">Représentation dans le plan complexe</h2>
+        <p class="text-center text-muted mb-2">
+            Le point M représente z = x + iy, avec M(x, y).
+        </p>
+        @* Le canvas JavaScript d'origine est remplacé par un SVG généré en C#. *@
+        <div class="w-100 mx-auto" style="max-width: 760px;">@((MarkupString)z.Svg)</div>
+        <p class="text-center mt-3 mb-0">
+            <strong>M(@z.PartieReelle ; @z.PartieImaginaire)</strong> — abscisse : Re(z), ordonnée : Im(z).
+        </p>
+    </section>
+}
+
+@code {
+    private double a = 1, b = 1;
+    private EtudeComplexe? z;
+
+    private void Calculer() => z = ComplexeService.Etudier(a, b);
+}
